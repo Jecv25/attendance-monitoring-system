@@ -15,7 +15,7 @@ class FakeApi extends Api {
   final List<Map<String, dynamic>> writes = [];
   final user = {
     'id': 2,
-    'display_name': 'Demo Teacher',
+    'display_name': 'Teacher',
     'username': 'teacher',
     'role': 'teacher',
     'csrf': 'test-only-placeholder',

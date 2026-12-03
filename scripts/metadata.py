@@ -8,7 +8,7 @@ from pathlib import Path
 from backend.app.config import ROOT
 
 
-def metadata(command, dataset='fictional demo data'):
+def metadata(command, dataset='fictional attendance records'):
     source = {}
     for folder in ['backend', 'frontend/lib', 'frontend/test', 'scripts', 'deployment']:
         for path in sorted((ROOT / folder).rglob('*')):

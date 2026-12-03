@@ -28,7 +28,7 @@ def main():
             automation = json.loads((ROOT / 'evidence/week13/automation.json').read_text())
             events = [event for item in automation['results'] for event in item['transitions']]
         (ROOT / f'evidence/week13/{name}-structured.jsonl').write_text(''.join(json.dumps(event)+'\n' for event in events), encoding='utf-8')
-    machine = metadata('python -m scripts.audit', 'Fictional demonstration records only')
+    machine = metadata('python -m scripts.audit', 'Fictional attendance records only')
     machine.update({'flutter': '3.47.8', 'dart': '3.13.7', 'node': subprocess.check_output(['node', '--version'], text=True).strip(), 'browser': json.loads((ROOT / 'evidence/week18/browser/results.json').read_text())['browser'], 'release_bundle_sha256': hashlib.sha256((ROOT / 'frontend/build/web/main.dart.js').read_bytes()).hexdigest(), 'checks': {'backend': '40 passed; JUnit and coverage retained', 'flutter': '11 passed; final analysis and build outputs retained', 'browser': '8 passed; zero page errors'}})
     write_json('evidence/week18/environment.json', machine)
     write_json('evidence/week18/repository-audit.json', {'status': 'In Progress'})

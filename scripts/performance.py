@@ -2,20 +2,20 @@
 import argparse
 import asyncio
 import math
-import os
 import time
 
 import httpx
 import psutil
 
 from backend.app.config import Settings
+from scripts.manage import account_password
 from scripts.metadata import metadata, write_json
 
 
 async def model(base, concurrency, think, duration, pid):
     clients = [httpx.AsyncClient(base_url=base, timeout=12) for _ in range(concurrency)]
     for client in clients:
-        response = await client.post('/api/auth/login', json={'username': 'teacher', 'password': os.environ['DEMO_TEACHER_PASSWORD']})
+        response = await client.post('/api/auth/login', json={'username': 'teacher', 'password': account_password('teacher')})
         response.raise_for_status()
     times, errors, samples = [], [], []
     process = psutil.Process(pid) if pid else None

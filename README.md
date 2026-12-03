@@ -15,7 +15,7 @@ cd attendance-monitoring-system
 .\scripts\run.ps1
 ```
 
-Open **http://127.0.0.1:8000**. The API serves the compiled Flutter app and `/api/*` from one origin. Usernames are `admin`, `teacher`, `supervisor`. Setup generates independent passwords in the ignored `.env`; open that file locally to obtain them. No default password is published. Do not copy the file into a submission, screenshot or issue.
+Open **http://127.0.0.1:8000**. The API serves the compiled Flutter app and `/api/*` from one origin. Usernames are `admin`, `teacher`, and `supervisor`. Find the corresponding password values under `ATTENDANCE_ADMIN_PASSWORD`, `ATTENDANCE_TEACHER_PASSWORD`, and `ATTENDANCE_SUPERVISOR_PASSWORD` in your local `.env` file. Keep that file out of submissions and screenshots.
 
 ```powershell
 # Stop only the processes recorded by the startup script:
@@ -26,7 +26,7 @@ Open **http://127.0.0.1:8000**. The API serves the compiled Flutter app and `/ap
 
 Startup automatically clears a stale run record when its processes have exited (for example, after restarting Windows). If both recorded processes are still active, it prints the existing URL without starting duplicates. For a partial run, use `scripts/stop.ps1` before starting again. Stop the existing run before rebuilding or switching HTTP/HTTPS profiles.
 
-The seed is idempotent: one fictional class, twelve learners, one session and three accounts. It preserves existing records and passwords. Re-running setup does not reset attendance. For a fresh demonstration, configure a separate database path and seed it; evaluation already creates an isolated database per run.
+Setup creates one fictional class, twelve learners, one session and three accounts. It preserves existing attendance records and passwords on subsequent runs. To start with a fresh class, configure a separate database path and seed it. Each evaluation run already uses a separate database.
 
 ## Development and commands
 

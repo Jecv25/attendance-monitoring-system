@@ -38,14 +38,14 @@ async function main() {
     await page.getByRole('textbox',{name:'Username'}).click();
     await page.getByRole('textbox',{name:'Username'}).pressSequentially('teacher',{delay:20});
     await page.getByRole('textbox',{name:'Password',exact:true}).click();
-    await page.getByRole('textbox',{name:'Password',exact:true}).pressSequentially(env.DEMO_TEACHER_PASSWORD,{delay:20});
+    await page.getByRole('textbox',{name:'Password',exact:true}).pressSequentially(env.ATTENDANCE_TEACHER_PASSWORD || env.DEMO_TEACHER_PASSWORD,{delay:20});
     await page.waitForTimeout(250);
     await page.getByRole('button',{name:'Sign in',exact:true}).click();
     await label('Your attendance overview').waitFor();
     await label('Attendance at a glance').waitFor();
     await shot('02-dashboard-desktop');
     await navigate('Sessions');
-    await label('Demonstration attendance').click();
+    await label('Class attendance').click();
     await page.getByText('Mark all present',{exact:true}).click();
     await page.waitForTimeout(250);
     await page.mouse.move(1100,750);
@@ -81,7 +81,7 @@ async function main() {
       await page.waitForTimeout(500);
       await shot('08-dashboard-'+width);
       await navigate('Sessions');
-      await label('Demonstration attendance').waitFor();
+      await label('Class attendance').waitFor();
       await shot('09-sessions-'+width);
       await navigate('Overview');
       results.push({scenario:'responsive browser width '+width,result:'Passed',scope:'visual capture; Flutter widget tests assert no layout exceptions'});

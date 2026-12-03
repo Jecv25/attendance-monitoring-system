@@ -40,6 +40,8 @@ if (-not $SkipBuild) {
 }
 $taskArguments = @('-m','scripts.serve')
 if ($Https) { & $taskPython -m scripts.tls; $taskArguments += @('--https','--port','8443') }
+& $taskPython -m scripts.manage migrate
+if ($LASTEXITCODE -ne 0) { throw 'Database migration failed.' }
 $taskWorker = Start-Process -FilePath $taskPython -ArgumentList @('-m','backend.app.worker') -WorkingDirectory $taskRoot -WindowStyle Hidden -PassThru -RedirectStandardOutput '.local\worker-output.log' -RedirectStandardError '.local\worker-error.log'
 $taskApi = Start-Process -FilePath $taskPython -ArgumentList $taskArguments -WorkingDirectory $taskRoot -WindowStyle Hidden -PassThru -RedirectStandardOutput '.local\api-output.log' -RedirectStandardError '.local\api-error.log'
 $taskUrl = if ($Https) { 'https://localhost:8443' } else { 'http://127.0.0.1:8000' }

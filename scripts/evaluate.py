@@ -12,7 +12,7 @@ import httpx
 from backend.app.config import ROOT, Settings
 from backend.app.database import Database
 from backend.app.domain import enqueue
-from scripts.manage import seed
+from scripts.manage import account_password, seed
 from scripts.metadata import metadata, write_json
 
 
@@ -59,7 +59,7 @@ def main():
         ca = ssl.create_default_context(cafile=str(ROOT / '.local/tls/ca.pem'))
         wait('https://localhost:8443', ca)
         with httpx.Client(base_url='https://localhost:8443', verify=ca) as client:
-            login = client.post('/api/auth/login', json={'username': 'admin', 'password': os.environ['DEMO_ADMIN_PASSWORD']})
+            login = client.post('/api/auth/login', json={'username': 'admin', 'password': account_password('admin')})
             assert login.status_code == 200
             cookie = login.headers['set-cookie']
             client.headers['X-CSRF-Token'] = login.json()['csrf']

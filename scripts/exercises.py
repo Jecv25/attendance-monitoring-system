@@ -12,7 +12,7 @@ from backend.app.database import Database
 from backend.app.domain import enqueue, now
 from backend.app.main import create_app
 from backend.app.worker import ControlledAdapter, run_once
-from scripts.manage import seed
+from scripts.manage import account_password, seed
 from scripts.metadata import metadata, write_json
 
 
@@ -46,10 +46,9 @@ def automation():
 
 
 def security():
-    import os
     settings, db = isolated('security')
     client = TestClient(create_app(settings))
-    result = client.post('/api/auth/login', json={'username': 'admin', 'password': os.environ['DEMO_ADMIN_PASSWORD']})
+    result = client.post('/api/auth/login', json={'username': 'admin', 'password': account_password('admin')})
     assert result.status_code == 200
     client.headers['X-CSRF-Token'] = result.json()['csrf']
     envelope = client.post('/api/reports/exchange/send').json()
@@ -85,9 +84,8 @@ def recovery():
         count = target.execute('SELECT COUNT(*) FROM students').fetchone()[0]
         name = target.execute('SELECT display_name FROM students WHERE id=1').fetchone()[0]
     restored_app = create_app(replace(settings, database=str(restored)))
-    import os
     client = TestClient(restored_app)
-    login = client.post('/api/auth/login', json={'username': 'teacher', 'password': os.environ['DEMO_TEACHER_PASSWORD']})
+    login = client.post('/api/auth/login', json={'username': 'teacher', 'password': account_password('teacher')})
     client.headers['X-CSRF-Token'] = login.json()['csrf']
     detail = client.get('/api/sessions/1').json()
     saved = client.put('/api/sessions/1/attendance', headers={'Idempotency-Key': secrets.token_hex(16)}, json={'version': detail['version'], 'items': [{'student_id': x['student_id'], 'status': 'present'} for x in detail['students']]})
