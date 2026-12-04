@@ -1,6 +1,6 @@
 # Actual controlled deployment and recovery verification
 
-Read the JSON manifests for exact execution time, source-file hashes, command and environment. These are actual local checks, not public hosting or independent-server evaluation.
+Read the JSON manifests for exact execution time, source-file hashes, command and environment. The December 4 controlled run passed the [Firefox HTTPS workflow](../../evidence/final-evaluation/browser-verified/browser/results.json), [protected API exchange](../../evidence/final-evaluation/browser-verified/tls.json), [worker restart](../../evidence/final-evaluation/browser-verified/deployment.json) and [isolated restoration](../../evidence/final-evaluation/browser-verified/recovery.json) on one host. Earlier runs are retained below.
 
 | Artifact | Actual observation | Scope |
 |---|---|---|

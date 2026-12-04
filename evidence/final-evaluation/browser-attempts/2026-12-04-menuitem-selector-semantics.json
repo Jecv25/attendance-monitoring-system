@@ -1,0 +1,26 @@
+[
+  {
+    "role": "menu",
+    "label": "Popup menu"
+  },
+  {
+    "role": "group",
+    "label": null
+  },
+  {
+    "role": "menuitem",
+    "label": "Present"
+  },
+  {
+    "role": "menuitem",
+    "label": "Late"
+  },
+  {
+    "role": "menuitem",
+    "label": "Absent"
+  },
+  {
+    "role": "menuitem",
+    "label": "Excused"
+  }
+]

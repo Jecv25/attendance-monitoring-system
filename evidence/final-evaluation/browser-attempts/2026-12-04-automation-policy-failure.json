@@ -1,0 +1,11 @@
+{
+  "executed_at_utc": "2026-12-04T13:16:18.435Z",
+  "results": [
+    {
+      "scenario": "Firefox rejects untrusted test CA",
+      "result": "Passed"
+    }
+  ],
+  "error": "page.goto: SEC_ERROR_UNKNOWN_ISSUER\nCall log:\n\u001b[2m  - navigating to \"https://localhost:18443/\", waiting until \"networkidle\"\u001b[22m\n",
+  "page_errors": []
+}

@@ -6,7 +6,7 @@ Prepared before workload execution, then reconciled with the executed manifest. 
 |---|---|---|
 | Fictional seed | Default demonstration seed: 1 class, 1 assigned teacher, 12 roster students, 1 current session; any additional workload fixture counts must be recorded before the run | Same dataset for comparability; state exact actual counts in manifest |
 | Concurrent simulated users | 3 | 12 |
-| Request mix | 50% dashboard/session lists, 30% authorized reports, 20% session detail | Same mix to isolate concurrency effect |
+| Request mix | 50% dashboard, 30% session list, 20% attendance reports | Same mix to isolate concurrency effect |
 | Think time | 0.20 seconds per journey | 0.05 seconds per journey |
 | Warm-up | 3 seconds, excluded from summaries | 3 seconds, excluded from summaries |
 | Measurement | 20 seconds | 20 seconds |
@@ -20,4 +20,4 @@ Collect each request's time/status/latency and the scenario identity. Summarize 
 
 Read-heavy journeys assess ordinary review responsiveness. Write correctness and stale/conflict/idempotency behavior are covered by functional/concurrency tests; a report-only load test does not establish write capacity. If write traffic is included, document stable data setup and expected conflict handling so workload state remains interpretable.
 
-Interpretation template: observed counts and percentiles → candidate threshold comparison → plausible bottleneck with supporting evidence → next measurement. A low response time on one laptop does not establish deployment readiness. Compare the same model and dataset in development and controlled deployment when both can actually run; otherwise label configuration inspection separately.
+Interpretation template: observed counts and percentiles → candidate threshold comparison → plausible bottleneck with supporting evidence → next measurement. The evaluator runs the same model and dataset over loopback HTTP and verified HTTPS in sequence. Report both profiles as same-host observations and treat any differences as descriptive because each profile has one run.
