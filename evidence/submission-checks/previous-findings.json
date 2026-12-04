@@ -1,0 +1,14 @@
+{
+  "date_local": "2026-11-25",
+  "timezone": "Asia/Manila",
+  "commit": "026bd4b1d5e6158743844485f9c48d012ba288cd",
+  "source": "Summary of recorded tests from the local November 25 audit. It contains the observed outcomes only.",
+  "cases": [
+    {"id": "AUD-01", "expected": "A response from a page the user left is ignored", "actual": "A delayed Overview response overwrote Students data and raised a type error", "result": "Failed"},
+    {"id": "AUD-02", "expected": "A retry of the same finalization keeps its original operation key", "actual": "The retry used a different key. An isolated API check confirmed a new-key retry conflicted while the original key recovered the stored response", "result": "Failed"},
+    {"id": "AUD-03", "expected": "An administrator can remove an inactive learner from the roster", "actual": "The inactive learner stayed selected while hidden. Submitting the roster returned 422", "result": "Failed"},
+    {"id": "AUD-06", "expected": "Boundary values receive a valid result or a controlled validation response", "actual": "Three date and integer boundary cases returned HTTP 500", "result": "Failed"},
+    {"id": "AUD-08", "expected": "An undelivered session reminder goes to the current assigned teacher", "actual": "After reassignment the reminder went to the previous teacher", "result": "Failed"},
+    {"id": "AUD-10", "expected": "A repeated recovery request shows the existing recovery status", "actual": "The response said recovery had been queued although the existing recovery required action", "result": "Failed"}
+  ]
+}

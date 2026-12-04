@@ -1,0 +1,20 @@
+00:00 +0: loading C:/Users/HP/OneDrive/Documents/School Subjects/Sir Nacorda/Final/WEEKLY PROJECT 13-18/Automated Data Backup Monitor/frontend/test/workflow_test.dart
+00:00 +0: session restoration displays loading state
+00:00 +1: unauthenticated login validates required inputs
+00:01 +2: login opens real client success and empty states
+00:01 +3: network failure can recover using Retry
+00:01 +4: forbidden state is understandable
+00:01 +5: failed save preserves selections and retry idempotency key
+00:01 +6: finalization requires explicit marking and saved changes
+00:01 +7: supervisor attendance has read-only controls
+00:01 +8: a late overview response cannot replace student records
+00:02 +9: layout rebuild preserves a workspace attendance draft
+00:02 +10: finalization retry preserves the operation key
+00:02 +11: correction retry preserves the operation key
+00:02 +12: admin can remove an inactive student from a roster
+00:02 +13: supervisor records an intervention
+00:03 +14: teacher can only review an intervention
+00:03 +15: overview responsive at width 390.0
+00:03 +16: overview responsive at width 768.0
+00:03 +17: overview responsive at width 1440.0
+00:03 +18: All tests passed!

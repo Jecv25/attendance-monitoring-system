@@ -1,62 +1,147 @@
-"""Review publishable paths, source syntax, links and configured-secret exposure."""
+"""Check the publishable working tree or Git index without exposing credentials."""
+
+import argparse
 import ast
 import hashlib
 import json
+import posixpath
 import re
 import subprocess
-import sys
+from pathlib import Path, PurePosixPath
 from urllib.parse import unquote
 
-from dotenv import dotenv_values
-
 from backend.app.config import ROOT
-from scripts.metadata import metadata, write_json
+from scripts.metadata import metadata
+
+
+LOCAL_FILES = {
+    "35_Project_Options_Weeks_13_18_Individual_Student_Project_Guide.docx",
+    "PFEBSIT_002_Weeks_13-18_Student_Module_Flutter_Web.docx",
+}
+LOCAL_DIRECTORIES = {".vscode", ".tools", ".local", "node_modules", "build", "__pycache__", ".dart_tool"}
+PROTECTED_SUFFIXES = {".pem", ".key", ".pfx", ".p12", ".db", ".db-shm", ".db-wal", ".sqlite", ".sqlite3", ".zip"}
+BINARY_SUFFIXES = {".gif", ".ico", ".jpeg", ".jpg", ".otf", ".pdf", ".png", ".ttf", ".webp", ".woff", ".woff2"}
+MARKDOWN_LINK = re.compile(r"\[[^\]\n]*\]\(<([^>\n]+)>|\[[^\]\n]*\]\(([^)\s]+)\)")
+LEAK_PATTERNS = {
+    "private key marker": re.compile(r"-----BEGIN (?:RSA |EC |DSA |OPENSSH |ENCRYPTED )?PRIVATE KEY-----"),
+    "GitHub access token format": re.compile(r"\b(?:github_pat_[A-Za-z0-9_]{50,}|gh[pousr]_[A-Za-z0-9_]{30,})\b"),
+    "populated attendance account password": re.compile(
+        r"\b(?:ATTENDANCE|DEMO)_(?:ADMIN|TEACHER|SUPERVISOR)_PASSWORD[ \t]*=[ \t]*"
+        r"""["']?[A-Za-z0-9!@#$%&*+._~-]{12,}"""
+    ),
+    "populated attendance report key": re.compile(r"\bATTENDANCE_REPORT_KEY[ \t]*=[ \t]*[\"']?[A-Za-z0-9+/]{43}="),
+}
+
+
+def git(*args):
+    return subprocess.check_output(["git", *args], cwd=ROOT)
+
+
+def git_paths(*args):
+    return {PurePosixPath(path.decode("utf-8")) for path in git(*args).split(b"\0") if path}
+
+
+def protected(path):
+    return (
+        path.name in LOCAL_FILES
+        or bool(set(path.parts) & LOCAL_DIRECTORIES)
+        or path.suffix.lower() in PROTECTED_SUFFIXES
+        or (path.name.startswith(".env") and path.name != ".env.example")
+    )
+
+
+def candidate_paths(staged):
+    indexed = git_paths("ls-files", "--cached", "-z")
+    if staged:
+        return indexed, git_paths("diff", "--cached", "--name-only", "-z")
+    untracked = git_paths("ls-files", "--others", "--exclude-standard", "-z")
+    candidates = indexed | {path for path in untracked if not protected(path)}
+    present = {path for path in candidates if (ROOT / path).is_file() or (ROOT / path).is_symlink()}
+    changed = git_paths("diff", "HEAD", "--name-only", "-z") | (present & untracked)
+    return present, changed
+
+
+def audit(staged):
+    candidates, changed = candidate_paths(staged)
+    directories = {parent for path in candidates for parent in path.parents}
+    findings, broken, binary = [], [], []
+    parsed = 0
+    digest = hashlib.sha256()
+    for path in sorted(candidates):
+        if protected(path):
+            findings.append({"path": str(path), "reason": "protected or local-only file"})
+            continue
+        if staged:
+            data = git("show", f":{path}")
+        else:
+            if (ROOT / path).is_symlink():
+                findings.append({"path": str(path), "reason": "symbolic link needs manual review"})
+                continue
+            data = (ROOT / path).read_bytes()
+        digest.update(f"{path}\0".encode())
+        digest.update(hashlib.sha256(data).digest())
+        if path.suffix.lower() in BINARY_SUFFIXES:
+            binary.append(str(path))
+            continue
+        try:
+            content = data.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            findings.append({"path": str(path), "reason": "unrecognized binary or text encoding"})
+            continue
+        for reason, pattern in LEAK_PATTERNS.items():
+            if pattern.search(content):
+                findings.append({"path": str(path), "reason": reason})
+        if path.suffix == ".py":
+            try:
+                ast.parse(content, filename=str(path))
+            except SyntaxError as exc:
+                findings.append({"path": str(path), "reason": f"invalid Python syntax on line {exc.lineno}"})
+            else:
+                parsed += 1
+        if path.suffix == ".md":
+            for match in MARKDOWN_LINK.finditer(content):
+                target = (match.group(1) or match.group(2)).split("#", 1)[0]
+                if not target or re.match(r"^[a-z][a-z0-9+.-]*:", target, re.I) or target.startswith("//"):
+                    continue
+                destination = PurePosixPath(posixpath.normpath(str(path.parent / unquote(target))))
+                if destination not in candidates and destination not in directories:
+                    broken.append({"path": str(path), "target": target})
+    result = "Failed" if findings or broken else "Passed"
+    return {
+        "requirement_ids": ["SA8-01", "AS3-01"],
+        "snapshot": "Git index" if staged else "working tree",
+        "expected": "No protected paths, targeted credential patterns, invalid Python, or broken relative links",
+        "result": result,
+        "files_reviewed": len(candidates),
+        "changed_paths": sorted(str(path) for path in changed),
+        "candidate_sha256": digest.hexdigest(),
+        "python_files_parsed": parsed,
+        "binary_paths_for_manual_review": binary,
+        "findings": findings,
+        "broken_markdown_links": broken,
+        "limitations": "Targeted pattern checks only. Binary content needs separate review. Local credentials are unopened.",
+    }
 
 
 def main():
-    from scripts.sanitize_evidence import main as sanitize
-    sanitize()
-    for name, source in [('http', ROOT / '.local/evaluation/http.log'), ('worker', ROOT / '.local/evaluation/worker.log')]:
-        events = []
-        if source.exists():
-            for line in source.read_text(encoding='utf-8').splitlines():
-                try:
-                    event = json.loads(line)
-                    if isinstance(event, dict) and 'event' in event: events.append(event)
-                except ValueError: pass
-        if name == 'worker' and not events:
-            automation = json.loads((ROOT / 'evidence/week13/automation.json').read_text())
-            events = [event for item in automation['results'] for event in item['transitions']]
-        (ROOT / f'evidence/week13/{name}-structured.jsonl').write_text(''.join(json.dumps(event)+'\n' for event in events), encoding='utf-8')
-    machine = metadata('python -m scripts.audit', 'Fictional attendance records only')
-    machine.update({'flutter': '3.47.8', 'dart': '3.13.7', 'node': subprocess.check_output(['node', '--version'], text=True).strip(), 'browser': json.loads((ROOT / 'evidence/week18/browser/results.json').read_text())['browser'], 'release_bundle_sha256': hashlib.sha256((ROOT / 'frontend/build/web/main.dart.js').read_bytes()).hexdigest(), 'checks': {'backend': '40 passed; JUnit and coverage retained', 'flutter': '11 passed; final analysis and build outputs retained', 'browser': '8 passed; zero page errors'}})
-    write_json('evidence/week18/environment.json', machine)
-    write_json('evidence/week18/repository-audit.json', {'status': 'In Progress'})
-    paths = [ROOT / x.decode('utf-8') for x in subprocess.check_output(['git', 'ls-files', '--cached', '--others', '--exclude-standard', '-z'], cwd=ROOT).split(b'\0') if x]
-    findings, broken, parsed = [], [], 0
-    local = dotenv_values(ROOT / '.env')
-    secrets = [value for key, value in local.items() if value and len(value) >= 12 and (key.endswith('_PASSWORD') or key.endswith('_KEY'))]
-    for path in paths:
-        relative = str(path.relative_to(ROOT)).replace('\\', '/')
-        if any(part in ('.tools', '.local', 'node_modules', 'build', '__pycache__') for part in path.relative_to(ROOT).parts):
-            findings.append('Excluded runtime directory would be published: '+relative)
-        if path.suffix in ('.pem', '.key', '.db', '.sqlite', '.zip') or (path.name.startswith('.env') and path.name != '.env.example'):
-            findings.append('Protected runtime file would be published: '+relative)
-        if not path.is_file() or path.suffix.lower() in ('.png', '.ico', '.ttf', '.otf'): continue
-        content = path.read_text(encoding='utf-8-sig')
-        if any(value in content for value in secrets): findings.append('Configured secret exposure in '+relative)
-        if path.suffix == '.py':
-            ast.parse(content, filename=relative); parsed += 1
-        if path.suffix == '.md':
-            for target in re.findall(r'\[[^\]]*\]\(([^)]+)\)', content):
-                target = target.split('#', 1)[0].strip('<>')
-                if not target or '://' in target or target.startswith('mailto:'): continue
-                destination = path.parent / unquote(target)
-                if not destination.exists(): broken.append(relative+' → '+target)
-    result = {'metadata': metadata('python -m scripts.audit'), 'files_reviewed': len(paths), 'python_files_parsed': parsed, 'configured_secrets_scanned_without_disclosure': len(secrets), 'findings': findings, 'broken_markdown_links': broken, 'result': 'Passed' if not findings and not broken else 'Failed', 'scope': 'Configured-secret/path/link/syntax audit; not a complete dependency-vulnerability or penetration assessment'}
-    write_json('evidence/week18/repository-audit.json', result)
-    print(json.dumps({'files_reviewed': len(paths), 'findings': findings, 'broken_links': broken, 'result': result['result']}))
-    if findings or broken: sys.exit(1)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--staged", action="store_true", help="Inspect the exact contents in Git's index")
+    parser.add_argument("--output", type=Path, help="Save to a new JSON file under evidence/")
+    args = parser.parse_args()
+    result = audit(args.staged)
+    command = "python -m scripts.audit" + (" --staged" if args.staged else "")
+    if args.output:
+        output = (ROOT / args.output).resolve()
+        if output.suffix != ".json" or not output.is_relative_to(ROOT / "evidence"):
+            parser.error("--output must point to a JSON file under evidence/")
+        command += f" --output {output.relative_to(ROOT).as_posix()}"
+        result["metadata"] = metadata(command, "Versioned source and sanitized fictional-data evidence")
+        with output.open("x", encoding="utf-8", newline="\n") as file:
+            json.dump(result, file, indent=2)
+            file.write("\n")
+    print(json.dumps({key: result[key] for key in ("result", "files_reviewed", "findings", "broken_markdown_links")}))
+    raise SystemExit(result["result"] != "Passed")
 
 
-if __name__ == '__main__': main()
+if __name__ == "__main__":
+    main()
