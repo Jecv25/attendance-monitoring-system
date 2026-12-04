@@ -11,7 +11,7 @@ Separate actual developer browser checks are recorded in `developer-verification
 | ID | Role / precondition | Steps and controlled data | Measurable acceptance / expected result | Evidence |
 |---|---|---|---|---|
 | UAT-01 | Admin signed in | Create fictional class, teacher assignment, 5-student roster, valid session | Records appear once and remain after refresh; invalid end-before-start rejected | Observation + relevant screenshot/API reference |
-| UAT-02 | Assigned Teacher | Open session; mark 5 explicit statuses; save; refresh | Saved statuses match all five entries; no duplicate student/session records | Saved-state and report observation |
+| UAT-02 | Assigned Teacher | Mark four learners, leave the fifth unmarked, save and refresh | Four marks persist and the fifth remains Pending. No duplicate student/session records. | Saved-state and report observation |
 | UAT-03 | Teacher, one Pending | Attempt finalization, mark final student, review, confirm | Pending blocks finalization; complete roster finalizes and ordinary edits are blocked | Safe messages and resulting state |
 | UAT-04 | Authorized Teacher | Correct one finalized status with reason; attempt blank reason | Valid correction appears in report/audit; blank reason rejected | Reason/audit observation without secrets |
 | UAT-05 | Supervisor | Open summary/report/audit; attempt modification through available workflow | Required review data visible; no modifying action authorized | Role navigation + denied API reference if exercised |
@@ -25,7 +25,7 @@ Separate actual developer browser checks are recorded in `developer-verification
 
 | Vague statement | Measurable criterion | Authority | Evidence |
 |---|---|---|---|
-| “Attendance saves properly” | Five explicit roster statuses persist after reload, with one record each and matching report | Teacher representative + reviewer | UAT-02 and integrity test |
+| “Attendance saves properly” | Four marks persist after reload with one record each and matching report. A fifth learner remains Pending. | Teacher representative + reviewer | UAT-02 and integrity test |
 | “The app is secure” | Supervisor cannot write and Teacher cannot view other-class data in controlled cases | Authorized reviewer | UAT-05/06 + separate security tests; residual risks retained |
 | “It works on phones” | Core browser task remains readable/operable at stated 390 px width | Teacher representative | UAT-09; no claim of native mobile build |
 | “Alerts are reliable” | Controlled overdue session has one owned logical alert and pending attendance is unchanged | Supervisor representative | UAT-08 + worker failure tests |

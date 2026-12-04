@@ -1,6 +1,6 @@
 # Module reference and common hands-on coverage
 
-Academic requirements source: user-provided *PFEBSIT 002 Weeks 13–18 Student Module, Flutter Web*, University of La Salette, AY 2026–2027. It is the requirements reference, not a substitute for actual implementation evidence or human assessment. The selected attendance scope was authorized by the user; no instructor approval document has been supplied.
+Academic requirements sources are the supplied *PFEBSIT 002 Weeks 13–18 Student Module, Flutter Web* and *35 Student Project Options*, University of La Salette, AY 2026–2027. The student reports approval for the switch to Attendance Monitoring System. The project number, exact title, approval reference and authorized role/threshold details belong in the student's private registration record.
 
 Full DOCX XML inspection found 18 hands-on `Procedure` blocks: three phases per week, with the same seven steps in each phase across all six weeks. The coverage below paraphrases those 21 distinct steps; weekly domain-specific descriptions, topics, activities, assessments and rubrics remain mapped separately in `REQUIREMENTS_TRACEABILITY.md`.
 

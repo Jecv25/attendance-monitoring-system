@@ -2,7 +2,9 @@
 
 This is **developer technical verification**, not independent UAT, participant testimony or stakeholder acceptance. Actual UAT scenarios,findings,dispositions and signatures remain pending in `plan-and-records.md`.
 
-Actual artifact: `evidence/week18/browser/results.json`. Execution2026-11-08 14:52:41 UTC (22:52:41 Asia/Manila),Chrome148.0.7778.179,command `node scripts/browser.cjs`,fictional seeded class and12 learners. Result:8 checks passed,0 captured page errors.
+On December 4, 11 checks passed with zero captured page errors in an isolated Firefox profile over trusted HTTPS. The controlled checkout saved and finalized attendance, verified persisted reports and audit, recovered from unavailability, and demonstrated an intervention followed up by the supervisor. [Current developer results](../../evidence/final-evaluation/browser-verified/browser/results.json)
+
+The earlier November 8 Chromium-based run exercised eight checks from an isolated fictional roster of 12. The table describes that historical run. [November browser results](../../evidence/week18/browser/results.json)
 
 | Actual scenario | Observed outcome | Supporting artifact |
 |---|---|---|

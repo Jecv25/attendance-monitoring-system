@@ -2,7 +2,9 @@
 
 **Presence** is a Flutter Web attendance application with a FastAPI API, persistent SQLite database and separate monitoring worker. It is a controlled academic prototype for PFEBSIT 002 Weeks 13–18, based on the supplied student module.
 
-Admin manages accounts, learners, classes, teacher assignments, rosters and sessions. Teachers record and finalize attendance in assigned classes. Supervisors review reports and alerts with read-only access. Attendance supports Present, Late, Absent and Excused; unmarked learners remain Pending. Finalized records require a reasoned, audited correction.
+Admin manages accounts, learners, classes, rosters and sessions. Teachers record and finalize attendance in assigned classes. Supervisors review attendance and can acknowledge and record intervention follow-ups. Attendance supports Present, Late, Absent and Excused. Unmarked learners remain Pending. Finalized records require an audited correction with a reason.
+
+The Interventions page supports attendance review for the Project 12 workflow. The example rule opens a case after three finalized absences in one class within 30 days. An unacknowledged case escalates after 24 hours. The three settings are configurable through `.env.example`. Confirm the rule and authorized participants as part of project approval.
 
 ## Run on Windows
 
@@ -66,11 +68,24 @@ cd ..
 & $taskPython -m scripts.manage backup
 ```
 
-Evaluation requires Node and Chrome/Edge, or Playwright Chromium installed through `npx playwright install chromium`. `ATTENDANCE_BROWSER` can select an installed browser executable. The evaluator starts and stops its own loopback servers and uses a fresh fictional database. Do not run another instance on ports 8000/8443 during evaluation.
+The protected evaluator uses Node and Playwright Firefox on Windows with a temporary profile and a project CA. Follow the [controlled deployment commands](deployment/README.md#controlled-deployment) to install Firefox and choose a new output directory. The evaluator starts and stops its own loopback servers on ports 18080 and 18443 and uses a fresh fictional database. The standalone HTTP browser harness can use Chrome or Edge via `ATTENDANCE_BROWSER`.
 
 `scripts.exercises` records controlled-clock retry/failure cases and a real isolated SQLite restoration. `scripts.evaluate` performs real browser journeys, predefined ordinary/peak read workloads, explicit-CA TLS checks and an actual worker-process restart. In-process security tests and real HTTPS transport checks are reported separately.
 
-See [completion report](PROJECT_COMPLETION_REPORT.md), [evidence index](EVIDENCE_INDEX.md), [requirements matrix](REQUIREMENTS_TRACEABILITY.md), [documentation index](docs/README.md), and [OpenAPI](docs/api/openapi.json). Preserved original failing tests demonstrate subsequent fixes; they are not the final acceptance results.
+## Weeks 13-18 progress
+
+The [weekly progress record](submission/WEEKLY_PROGRESS.md) links actual Git upgrades, test evidence and one PDF per assessment week. The first attendance implementation was committed as a combined increment. Later upgrades and the submission package have their own commits and dates.
+
+| Week | Assessment report |
+|---|---|
+| 13 | [SA7 automation](submission/Week-13-SA7/SA7-Automation.pdf) |
+| 14 | [SA8 and IA5 security](submission/Week-14-SA8-IA5/SA8-IA5-Security.pdf) |
+| 15 | [IA6 testing and hardening](submission/Week-15-IA6/IA6-Testing.pdf) |
+| 16 | [Deployment evaluation](submission/Week-16-Deployment/Deployment-Evaluation.pdf) |
+| 17 | [SA9 and AS3 evaluation and UAT](submission/Week-17-SA9-AS3/SA9-AS3-Evaluation.pdf) |
+| 18 | [E3 demonstration and defense](submission/Week-18-E3/E3-Defense.pdf) |
+
+[Submission index PDF](submission/00-START-HERE/Submission-Index.pdf) · [Submission package](submission/README.md) · [Evidence index](EVIDENCE_INDEX.md) · [Requirements traceability](REQUIREMENTS_TRACEABILITY.md) · [Completion report](PROJECT_COMPLETION_REPORT.md) · [OpenAPI](docs/api/openapi.json)
 
 ## Security and operations
 

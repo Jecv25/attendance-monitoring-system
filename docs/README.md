@@ -1,6 +1,6 @@
 # Documentation index
 
-Start with the root [README](../README.md), [requirements traceability](../REQUIREMENTS_TRACEABILITY.md), [evidence index](../EVIDENCE_INDEX.md), and [completion report](../PROJECT_COMPLETION_REPORT.md). The latter two identify actual verification and any remaining gaps; prepared documents do not establish runtime or participant success.
+Start with the [setup README](../README.md) and the [weekly submission package](../submission/README.md). The package maps the current implementation and evidence to the course requirements.
 
 | Area / week | Documents |
 |---|---|

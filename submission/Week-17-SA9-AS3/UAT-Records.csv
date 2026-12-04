@@ -1,0 +1,16 @@
+scenario_id,role,acceptance_expectation,participant_code,build_id,session_datetime_asia_manila,actual_observation,result,evidence_reference,finding_id,severity,disposition,decision_maker,fix_reference,retest_datetime,retest_result,retest_evidence,acknowledged_decision,status
+UAT-01,Admin,Normal records persist and reversed times are rejected,,,,,,,,,,,,,,,,Pending Human Participation
+UAT-02,Teacher,Four recorded statuses persist on refresh and Pending remains unmarked,,,,,,,,,,,,,,,,Pending Human Participation
+UAT-03,Teacher,Pending blocks finalize and complete attendance locks the session,,,,,,,,,,,,,,,,Pending Human Participation
+UAT-04,Teacher,Invalid reason is rejected and valid correction appears in report and audit,,,,,,,,,,,,,,,,Pending Human Participation
+UAT-05,Supervisor,Reports are accessible and ordinary attendance editing is denied,,,,,,,,,,,,,,,,Pending Human Participation
+UAT-06,Other teacher,Other class access is rejected without state change,,,,,,,,,,,,,,,,Pending Human Participation
+UAT-07,Teacher,Controlled save interruption can recover without duplicate update,,,,,,,,,,,,,,,,Pending Human Participation
+UAT-08,Teacher and supervisor,Overdue alert appears without converting pending entries to absences,,,,,,,,,,,,,,,,Pending Human Participation
+UAT-09,Teacher,Main task is operable at 390px with keyboard,,,,,,,,,,,,,,,,Pending Human Participation
+UAT-10,Reviewer,Displayed report totals agree with the saved scope,,,,,,,,,,,,,,,,Pending Human Participation
+UAT-11,Teacher and supervisor,Threshold crossing produces a single case and notice with no duplicates,,,,,,,,,,,,,,,,Pending Human Participation
+UAT-12,Supervisor and teacher,Authorized acknowledgment and follow-up persist and teacher write is denied,,,,,,,,,,,,,,,,Pending Human Participation
+UAT-13,Teacher and supervisor,Reasoned correction lowers the count and resolves the case with history preserved,,,,,,,,,,,,,,,,Pending Human Participation
+UAT-14,Supervisor,Unacknowledged case escalates once after the configured deadline,,,,,,,,,,,,,,,,Pending Human Participation
+UAT-15,Admin,Inactive student can be removed and older session snapshot remains intact,,,,,,,,,,,,,,,,Pending Human Participation

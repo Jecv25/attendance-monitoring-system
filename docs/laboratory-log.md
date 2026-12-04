@@ -4,7 +4,7 @@ This log records known events without inventing approvals, branch timing or huma
 
 | Event | Evidence / actual outcome |
 |---|---|
-| User scope selected | Attendance Monitoring System; Flutter Web, API, bounded automation/security/testing/deployment/UAT/defense portfolio. Instructor/stakeholder approval not supplied. |
+| User scope selected | Attendance Monitoring System with Flutter Web, API and the bounded assessment portfolio. The student reports approval of the change. The official registry reference remains in the student's private record. |
 | Repository preparation | Existing source history retained; prior cleanup commit `2c1d40f5fe72676a856e803a2b8059702bd7afad` removed legacy project files before this implementation. |
 | Preimplementation requirements | Initial 80-row `REQUIREMENTS_TRACEABILITY.md` created before the implementation increment; source module phases/topics/activities/rubrics mapped. |
 | Source design and implementation | Separated FastAPI/SQLite/worker and Flutter Web; architecture/source details in docs and actual repository. Runtime versions belong in execution manifests. |
@@ -20,6 +20,9 @@ This log records known events without inventing approvals, branch timing or huma
 | 2026-11-08 14:52:41 UTC (22:52:41 +08:00) | Actual developer browser8 checks passed,0 page errors; desktop/tablet/narrow screenshots retained. Original harness/input-timeout failures are preserved separately. |
 | Final live restart | Changed actual worker PID,advanced heartbeat,persisted notification delivered on attempt2,readiness200. Same host/configuration comparison only. |
 | Startup scripts | Actual `run.ps1 -SkipBuild` yielded database/worker readiness true; `stop.ps1` stopped the recorded owned processes. |
+| 2026-12-03 Asia/Manila | Threshold, intervention and attendance-hardening release evaluated. The recorded run has 18 passing Flutter tests, successful analysis and release build, and actual HTTP/HTTPS API and controlled recovery measurements. The Firefox trusted-browser attempt failed with `SEC_ERROR_UNKNOWN_ISSUER`. [Current verification](../submission/00-START-HERE/Current-Verification.md) · [Original failure](../evidence/final-evaluation/browser/failure.json) |
+| 2026-12-04 Asia/Manila | 50 backend cases passed again and the generated OpenAPI matched the committed contract. The workflow upgrade and verification evidence have separate commits. [Backend rerun](../evidence/submission-checks/final-backend-verification.json) · [OpenAPI rerun](../evidence/submission-checks/final-openapi-check.json) · [Weekly Git record](../submission/WEEKLY_PROGRESS.md) |
+| 2026-12-04 21:24:32 Asia/Manila | Eleven Firefox checks passed over trusted TLS 1.3. Full local evaluation also passed API exchange, persisted worker restart and isolated SQLite recovery. Source inventory and Flutter bundle hash are recorded with each run. [Current browser](../evidence/final-evaluation/browser-verified/browser/results.json) · [Deployment](../evidence/final-evaluation/browser-verified/deployment.json) · [Retained failure cases](../evidence/final-evaluation/browser-attempts/README.md) |
 | Branches and commits | Actual local `feat/attendance-system` created after coding and before initial implementation commit; main delivery follows normal commit/fast-forward/push. Final report/Git history records actual results; no pre-code feature branch is claimed. |
 | UAT/peer review/mock defense/viva/reflection | Pending actual representative participants and student work; prepared materials are not completion claims. |
 
