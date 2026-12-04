@@ -21,8 +21,16 @@ class StatusPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = switch (label.toLowerCase()) {
-      'present' || 'delivered' || 'finalized' => teal,
-      'late' || 'retry' || 'pending' || 'draft' => const Color(0xFF93621B),
+      'present' ||
+      'delivered' ||
+      'finalized' ||
+      'followed_up' ||
+      'resolved' => teal,
+      'late' ||
+      'retry' ||
+      'pending' ||
+      'draft' ||
+      'open' => const Color(0xFF93621B),
       'absent' || 'action_required' => const Color(0xFFB74242),
       _ => const Color(0xFF556A9C),
     };

@@ -27,6 +27,8 @@ class _WorkspaceState extends State<Workspace> {
   dynamic data;
   int offset = 0;
   int? selected;
+  int loadGeneration = 0;
+  final acknowledging = <int>{};
   final editor = GlobalKey<AttendanceEditorState>();
   final scaffold = GlobalKey<ScaffoldState>();
   final searchController = TextEditingController();
@@ -39,6 +41,7 @@ class _WorkspaceState extends State<Workspace> {
     'Classes': Icons.school_outlined,
     'Reports': Icons.bar_chart_rounded,
     'Alerts': Icons.notifications_none_rounded,
+    'Interventions': Icons.assignment_turned_in_outlined,
     'Audit history': Icons.history_rounded,
     'Accounts': Icons.manage_accounts_outlined,
   };
@@ -49,6 +52,7 @@ class _WorkspaceState extends State<Workspace> {
     'Classes',
     'Reports',
     'Alerts',
+    'Interventions',
     'Audit history',
     if (isAdmin) 'Accounts',
   ];
@@ -65,12 +69,15 @@ class _WorkspaceState extends State<Workspace> {
   }
 
   Future<void> load() async {
+    if (!mounted) return;
+    final generation = ++loadGeneration;
+    final sessionId = selected;
     setState(() {
       loading = true;
       error = null;
     });
-    final path = selected != null
-        ? '/sessions/$selected'
+    final path = sessionId != null
+        ? '/sessions/$sessionId'
         : switch (page) {
             'Overview' => '/dashboard',
             'Sessions' => '/sessions?limit=20&offset=$offset',
@@ -78,16 +85,28 @@ class _WorkspaceState extends State<Workspace> {
             'Classes' => '/classes?limit=20&offset=$offset',
             'Reports' => '/reports?limit=20&offset=$offset',
             'Alerts' => '/alerts?limit=20&offset=$offset',
+            'Interventions' => '/interventions?limit=20&offset=$offset',
             'Audit history' => '/audit?limit=20&offset=$offset',
             _ => '/users?limit=20&offset=$offset',
           };
     try {
       final result = await widget.api.request('GET', path);
-      if (mounted) setState(() => data = result);
+      if (mounted && generation == loadGeneration) {
+        // Keep the same snapshot through layout, search, and loading rebuilds.
+        setState(
+          () => data = sessionId == null
+              ? result
+              : Map<String, dynamic>.from(result as Map),
+        );
+      }
     } on ApiError catch (value) {
-      if (mounted) setState(() => error = value.message);
+      if (mounted && generation == loadGeneration) {
+        setState(() => error = value.message);
+      }
     } finally {
-      if (mounted) setState(() => loading = false);
+      if (mounted && generation == loadGeneration) {
+        setState(() => loading = false);
+      }
     }
   }
 
@@ -237,6 +256,16 @@ class _WorkspaceState extends State<Workspace> {
         '/classes/${row['id']}/roster',
       ) as List;
       final chosen = roster.map((x) => x['id'] as int).toSet();
+      final inactive = roster
+          .where((x) => x['active'] != 1)
+          .map((x) => x['id'] as int)
+          .toSet();
+      // Include current members even when they are outside the first student page.
+      final options = {
+        for (final student in all.where((x) => x['active'] == 1))
+          student['id'] as int: student,
+        for (final student in roster) student['id'] as int: student,
+      }.values;
       if (!mounted) return;
       final changed = await showDialog<bool>(
         context: context,
@@ -246,22 +275,35 @@ class _WorkspaceState extends State<Workspace> {
             content: SizedBox(
               width: 450,
               height: 380,
-              child: all.isEmpty
+              child: options.isEmpty
                   ? const EmptyState('Add students before editing the roster.')
                   : ListView(
                       children: [
-                        for (final student in all.where(
-                          (x) => x['active'] == 1,
-                        ))
+                        if (inactive.any(chosen.contains))
+                          const Padding(
+                            padding: EdgeInsets.all(12),
+                            child: Text(
+                              'Uncheck inactive students before saving this roster.',
+                            ),
+                          ),
+                        for (final student in options)
                           CheckboxListTile(
                             value: chosen.contains(student['id']),
                             title: Text(student['display_name']),
-                            subtitle: Text(student['student_code']),
-                            onChanged: (value) => refresh(() {
-                              value == true
-                                  ? chosen.add(student['id'])
-                                  : chosen.remove(student['id']);
-                            }),
+                            subtitle: Text(
+                              inactive.contains(student['id'])
+                                  ? '${student['student_code']} · Inactive'
+                                  : student['student_code'],
+                            ),
+                            onChanged:
+                                inactive.contains(student['id']) &&
+                                    !chosen.contains(student['id'])
+                                ? null
+                                : (value) => refresh(() {
+                                    value == true
+                                        ? chosen.add(student['id'])
+                                        : chosen.remove(student['id']);
+                                  }),
                           ),
                       ],
                     ),
@@ -272,27 +314,29 @@ class _WorkspaceState extends State<Workspace> {
                 child: const Text('Cancel'),
               ),
               FilledButton(
-                onPressed: () async {
-                  try {
-                    await widget.api.request(
-                      'PUT',
-                      '/classes/${row['id']}/roster',
-                      body: {'student_ids': chosen.toList()},
-                    );
-                    if (dialogContext.mounted) {
-                      Navigator.pop(dialogContext, true);
-                    }
-                  } on ApiError catch (e) {
-                    message(e.message);
-                  }
-                },
+                onPressed: inactive.any(chosen.contains)
+                    ? null
+                    : () async {
+                        try {
+                          await widget.api.request(
+                            'PUT',
+                            '/classes/${row['id']}/roster',
+                            body: {'student_ids': chosen.toList()},
+                          );
+                          if (dialogContext.mounted) {
+                            Navigator.pop(dialogContext, true);
+                          }
+                        } on ApiError catch (e) {
+                          message(e.message);
+                        }
+                      },
                 child: const Text('Save roster'),
               ),
             ],
           ),
         ),
       );
-      if (changed == true) await load();
+      if (changed == true && mounted) await load();
     } on ApiError catch (e) {
       message(e.message);
     }
@@ -728,9 +772,108 @@ class _WorkspaceState extends State<Workspace> {
         .toList();
   }
 
+  Future<void> acknowledgeIntervention(int id) async {
+    if (acknowledging.contains(id)) return;
+    setState(() => acknowledging.add(id));
+    try {
+      final result = await widget.api.request(
+        'POST',
+        '/interventions/$id/acknowledge',
+      );
+      if (mounted && page == 'Interventions') await load();
+      message(result['message'] as String);
+    } on ApiError catch (e) {
+      message(e.message);
+    } finally {
+      if (mounted) setState(() => acknowledging.remove(id));
+    }
+  }
+
+  Widget interventionRecords(List<dynamic> rows) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const Padding(
+        padding: EdgeInsets.only(bottom: 12),
+        child: Text(
+          'Interventions count only absences from finalized attendance.',
+        ),
+      ),
+      if (rows.isEmpty)
+        const Panel(child: EmptyState('No intervention cases found.')),
+      for (final row in rows)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Panel(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      row['student_name'],
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                    StatusPill(row['status']),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text('${row['student_code']} · ${row['class_code']}'),
+                Text(
+                  '${row['absence_count']} finalized absences · Threshold ${row['threshold']}',
+                ),
+                Text('Opened ${manila(row['created_at'])} · Manila time'),
+                if (row['escalated_at'] != null)
+                  Text('Escalated ${manila(row['escalated_at'])}'),
+                if (row['acknowledged_at'] != null)
+                  Text('Acknowledged ${manila(row['acknowledged_at'])}'),
+                if (row['follow_up_at'] != null)
+                  Text('Follow-up recorded ${manila(row['follow_up_at'])}'),
+                if (row['follow_up_note'] != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text('Follow-up note: ${row['follow_up_note']}'),
+                  ),
+                if (isAdmin || readOnly) ...[
+                  if (row['status'] == 'open')
+                    TextButton.icon(
+                      onPressed: acknowledging.contains(row['id'])
+                          ? null
+                          : () => acknowledgeIntervention(row['id'] as int),
+                      icon: const Icon(Icons.check),
+                      label: const Text('Acknowledge'),
+                    ),
+                  if (row['status'] == 'acknowledged')
+                    TextButton.icon(
+                      onPressed: () => form(
+                        'Record intervention follow-up',
+                        const [
+                          FieldSpec(
+                            'note',
+                            'Follow-up note (avoid personal information)',
+                            maxLength: 240,
+                          ),
+                        ],
+                        'POST',
+                        '/interventions/${row['id']}/follow-up',
+                      ),
+                      icon: const Icon(Icons.edit_note),
+                      label: const Text('Record follow-up'),
+                    ),
+                ],
+              ],
+            ),
+          ),
+        ),
+    ],
+  );
+
   Widget records() {
     final rows = filteredRows;
     if (page == 'Sessions') return sessionCards(rows);
+    if (page == 'Interventions') return interventionRecords(rows);
     if (rows.isEmpty) {
       return const Panel(child: EmptyState('No records found on this page.'));
     }
@@ -871,7 +1014,12 @@ class _WorkspaceState extends State<Workspace> {
     }
     if (page == 'Alerts') {
       return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          const Padding(
+            padding: EdgeInsets.only(bottom: 12),
+            child: Text('Delivery status refers to the local inbox.'),
+          ),
           for (final r in rows)
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
@@ -1180,7 +1328,7 @@ class _WorkspaceState extends State<Workspace> {
                             AttendanceEditor(
                               key: editor,
                               api: widget.api,
-                              session: Map<String, dynamic>.from(data),
+                              session: data as Map<String, dynamic>,
                               readOnly: readOnly,
                               onChanged: load,
                             ),

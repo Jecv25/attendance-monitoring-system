@@ -6,6 +6,8 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_vali
 Role = Literal['admin', 'teacher', 'supervisor']
 Status = Literal['present', 'late', 'absent', 'excused']
 Password = Annotated[str, StringConstraints(strip_whitespace=False, min_length=12, max_length=128)]
+SQLITE_MAX_INT = 2**63 - 1
+Identifier = Annotated[int, Field(gt=0, le=SQLITE_MAX_INT)]
 
 
 class Strict(BaseModel):
@@ -44,21 +46,21 @@ class StudentInput(Strict):
 class ClassInput(Strict):
     code: str = Field(pattern=r'^[A-Za-z0-9-]{2,30}$')
     title: str = Field(min_length=2, max_length=100)
-    teacher_id: int = Field(gt=0)
+    teacher_id: Identifier
 
 
 class RosterInput(Strict):
-    student_ids: list[int] = Field(max_length=100)
+    student_ids: list[Identifier] = Field(max_length=100)
 
     @model_validator(mode='after')
     def unique(self):
-        if any(x <= 0 for x in self.student_ids) or len(set(self.student_ids)) != len(self.student_ids):
-            raise ValueError('Roster identifiers must be positive and unique')
+        if len(set(self.student_ids)) != len(self.student_ids):
+            raise ValueError('Roster identifiers must be unique')
         return self
 
 
 class SessionInput(Strict):
-    class_id: int = Field(gt=0)
+    class_id: Identifier
     title: str = Field(min_length=2, max_length=100)
     starts_at: datetime
     ends_at: datetime
@@ -74,7 +76,7 @@ class SessionInput(Strict):
 
 
 class Entry(Strict):
-    student_id: int = Field(gt=0)
+    student_id: Identifier
     status: Status
 
 
@@ -105,3 +107,7 @@ class Envelope(Strict):
     key_version: str = Field(min_length=1, max_length=20)
     nonce: str = Field(min_length=16, max_length=24)
     ciphertext: str = Field(min_length=24, max_length=200000)
+
+
+class FollowUp(Strict):
+    note: str = Field(min_length=8, max_length=240)

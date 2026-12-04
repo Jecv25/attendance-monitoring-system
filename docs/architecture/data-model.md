@@ -13,12 +13,16 @@ erDiagram
   USER ||--o{ AUTH_SESSION : authenticates
   USER ||--o{ AUDIT : performs
   ATTENDANCE_SESSION ||--o{ OUTBOX : generates
+  CLASS ||--o{ INTERVENTION : scopes
+  STUDENT ||--o{ INTERVENTION : identifies
   USER ||--o{ IDEMPOTENCY : submits
 ```
 
 Attendance uniqueness is `(session, student)`, with authoritative membership checks. `session_students` snapshots the roster at session creation; later class-roster edits do not silently change that session's attendance obligation. `sessions.version` is the optimistic update precondition. Finalization requires every snapshot-roster entry to be explicitly marked. An authorized correction retains actor, reason, and old/new attendance information appropriate to the minimized audit record.
 
 Persist authentication expiration/invalidation, idempotency request fingerprints and results, stable outbox event identities and attempts, delivery state, worker freshness, and accepted encrypted-message identities. Use UTC timestamps in storage; convert to Asia/Manila at the interface boundary. Transaction boundaries must include the associated state and audit/idempotency changes.
+
+Migration `003_attendance_interventions.sql` stores each case's absence count, rule threshold, state, acknowledgement, follow-up and escalation timestamps. A partial unique index allows one active case per student and class. Resolved cases remain in history. The audit table records the actor for acknowledgement and follow-up while the note stays on the restricted case record.
 
 Foreign keys, uniqueness, bounded fields, and domain checks support rather than replace authorization and business-rule validation. Runtime databases and consistent backup files are local artifacts, not source deliverables.
 

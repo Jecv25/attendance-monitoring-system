@@ -19,6 +19,8 @@ Authentication uses the HttpOnly `attendance_session` cookie. Authenticated writ
 | `POST /api/sessions/{id}/finalize` | Authorized writer; version; all explicitly marked |
 | `POST /api/sessions/{id}/corrections` | Authorized writer; version, student, status, 8–240-character reason |
 | `GET /api/reports` / `GET /api/dashboard` | Role/class-scoped summaries |
+| `GET /api/interventions` | Admin and Supervisor see review cases. Teachers see assigned classes with follow-up notes withheld. |
+| `POST /api/interventions/{id}/acknowledge`, `/follow-up` | Admin or Supervisor acknowledges and records one follow-up with an 8–240-character note. Repeating the same accepted action leaves one audit event. |
 | `GET /api/alerts`; `POST /api/alerts/{id}/retry` | Scoped alerts; authorized writer requeues only action-required work |
 | `GET /api/audit` / `GET /api/metrics` | Permitted audit; oversight-only operational metrics |
 | `POST /api/reports/exchange/send`, `/receive` | Admin-only authenticated-encryption exercise |
@@ -33,6 +35,6 @@ Successful save returns a confirmation and incremented version. Use that version
 
 Common responses: `200` successful operation/read, `201` resource creation, `401` missing/invalid/expired session, `403` role/class/CSRF/Origin rejection, `404` missing resource, `409` duplicate/stale/idempotency/replay conflict, `413` oversized body, `422` invalid fields/business rule or unverifiable report, `429` login throttle, `503` required dependency/configuration unavailable, safe `500` unexpected failure. Generated OpenAPI and actual tests establish endpoint-specific behavior.
 
-Limits: paged lists allow 1–100 items with nonnegative offset; rosters and attendance batches are bounded at 100; attendance input forbids duplicate students; schedule duration is greater than zero and at most 24 hours with explicit timezone; paired report dates must be ordered and at most 366 days apart. Report filters are **UTC calendar days**, even though interface timestamps display Asia/Manila. Report totals cover the **displayed page**; dashboard scope is the **latest 100 sessions**. These bounds must remain visible, not misrepresented as all-history totals.
+Paged lists allow 1–100 items and nonnegative offsets within SQLite's signed integer range. Rosters and attendance batches are bounded at 100 entries. Attendance input forbids duplicate students. Session times require explicit timezones and a duration greater than zero and at most 24 hours. Paired report dates must be ordered and at most 366 days apart. Report filters use **UTC calendar days**. The interface displays Asia/Manila times. Report totals cover the **displayed page**, and the dashboard covers the **latest 100 sessions**.
 
 Manual alert recovery creates a separate stable recovery event with its own finite attempt budget; it does not reset history or rerun attendance writes. Repeated recovery of the same original event deduplicates. Operational notes should explain why recovery was requested; the current retry endpoint has no free-text reason payload.

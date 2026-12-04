@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -11,7 +12,7 @@ class AttendanceEditor extends StatefulWidget {
   final Api api;
   final Map<String, dynamic> session;
   final bool readOnly;
-  final VoidCallback onChanged;
+  final FutureOr<void> Function() onChanged;
   const AttendanceEditor({
     super.key,
     required this.api,
@@ -27,7 +28,8 @@ class AttendanceEditorState extends State<AttendanceEditor> {
   late Map<int, String?> choices;
   late int version;
   bool busy = false, dirty = false;
-  String? error, success, pendingKey, pendingPayload;
+  String? error, success;
+  final operationKeys = <(String, String), String>{};
   bool get finalized => widget.session['finalized_at'] != null;
   @override
   void initState() {
@@ -38,7 +40,13 @@ class AttendanceEditorState extends State<AttendanceEditor> {
   @override
   void didUpdateWidget(covariant AttendanceEditor oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.session != widget.session) reset();
+    if (!identical(oldWidget.session, widget.session)) {
+      if (oldWidget.session['id'] != widget.session['id'] ||
+          widget.session['version'] != version) {
+        operationKeys.clear();
+      }
+      reset();
+    }
   }
 
   void reset() {
@@ -51,12 +59,28 @@ class AttendanceEditorState extends State<AttendanceEditor> {
   }
 
   Future<bool> canLeave() async =>
-      !dirty ||
-      await confirm(
-        context,
-        'Leave unsaved attendance?',
-        'Your unsaved changes will be discarded. Stay here to save them first.',
-      );
+      !busy &&
+      (!dirty ||
+          await confirm(
+            context,
+            'Leave unsaved attendance?',
+            'Your unsaved changes will be discarded. Stay here to save them first.',
+          ));
+
+  Future<dynamic> write(
+    String method,
+    String path,
+    Map<String, dynamic> payload,
+  ) {
+    final operation = (path, jsonEncode(payload));
+    return widget.api.request(
+      method,
+      path,
+      body: payload,
+      key: operationKeys.putIfAbsent(operation, widget.api.newKey),
+    );
+  }
+
   Future<void> save() async {
     if (busy) return;
     final items = choices.entries
@@ -68,30 +92,23 @@ class AttendanceEditorState extends State<AttendanceEditor> {
       return;
     }
     final payload = {'version': version, 'items': items};
-    final serialized = jsonEncode(payload);
-    if (serialized != pendingPayload) {
-      pendingKey = widget.api.newKey();
-      pendingPayload = serialized;
-    }
     setState(() {
       busy = true;
       error = null;
       success = null;
     });
     try {
-      final result = await widget.api.request(
+      final result = await write(
         'PUT',
         '/sessions/${widget.session['id']}/attendance',
-        body: payload,
-        key: pendingKey,
+        payload,
       );
       if (!mounted) return;
       setState(() {
         version = result['version'];
         dirty = false;
         success = 'Saved to the attendance record.';
-        pendingKey = null;
-        pendingPayload = null;
+        operationKeys.clear();
       });
     } on ApiError catch (value) {
       if (mounted) setState(() => error = value.message);
@@ -101,6 +118,7 @@ class AttendanceEditorState extends State<AttendanceEditor> {
   }
 
   Future<void> finalize() async {
+    if (busy) return;
     if (dirty) {
       setState(() => error = 'Save your changes before finalizing.');
       return;
@@ -111,25 +129,21 @@ class AttendanceEditorState extends State<AttendanceEditor> {
       );
       return;
     }
-    if (!await confirm(
+    final confirmed = await confirm(
       context,
       'Finalize attendance?',
       'Confirm that every entry is correct. Future changes will require a recorded correction reason.',
-    )) {
-      return;
-    }
+    );
+    if (!confirmed || !mounted || busy) return;
     setState(() {
       busy = true;
       error = null;
     });
     try {
-      await widget.api.request(
-        'POST',
-        '/sessions/${widget.session['id']}/finalize',
-        body: {'version': version},
-        key: widget.api.newKey(),
-      );
-      if (mounted) widget.onChanged();
+      await write('POST', '/sessions/${widget.session['id']}/finalize', {
+        'version': version,
+      });
+      if (mounted) await widget.onChanged();
     } on ApiError catch (value) {
       if (mounted) setState(() => error = value.message);
     } finally {
@@ -138,44 +152,49 @@ class AttendanceEditorState extends State<AttendanceEditor> {
   }
 
   Future<void> correct(Map<String, dynamic> student) async {
-    final changed = await showDialog<bool>(
-      context: context,
-      builder: (context) => EntityForm(
-        title: 'Correct ${student['display_name']}',
-        fields: [
-          FieldSpec(
-            'status',
-            'Attendance status',
-            initial: student['status'],
-            options: const {
-              'present': 'Present',
-              'late': 'Late',
-              'absent': 'Absent',
-              'excused': 'Excused',
-            },
-          ),
-          const FieldSpec(
-            'reason',
-            'Reason (avoid personal information)',
-            maxLength: 240,
-          ),
-        ],
-        submit: (values) async {
-          await widget.api.request(
-            'POST',
-            '/sessions/${widget.session['id']}/corrections',
-            body: {
-              'version': version,
-              'student_id': student['student_id'],
-              'status': values['status'],
-              'reason': values['reason'],
-            },
-            key: widget.api.newKey(),
-          );
-        },
-      ),
-    );
-    if (changed == true && mounted) widget.onChanged();
+    if (busy) return;
+    setState(() => busy = true);
+    try {
+      final changed = await showDialog<bool>(
+        context: context,
+        builder: (context) => EntityForm(
+          title: 'Correct ${student['display_name']}',
+          fields: [
+            FieldSpec(
+              'status',
+              'Attendance status',
+              initial: student['status'],
+              options: const {
+                'present': 'Present',
+                'late': 'Late',
+                'absent': 'Absent',
+                'excused': 'Excused',
+              },
+            ),
+            const FieldSpec(
+              'reason',
+              'Reason (avoid personal information)',
+              maxLength: 240,
+            ),
+          ],
+          submit: (values) async {
+            await write(
+              'POST',
+              '/sessions/${widget.session['id']}/corrections',
+              {
+                'version': version,
+                'student_id': student['student_id'],
+                'status': values['status'],
+                'reason': values['reason'],
+              },
+            );
+          },
+        ),
+      );
+      if (changed == true && mounted) await widget.onChanged();
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
   }
 
   @override
@@ -307,7 +326,9 @@ class AttendanceEditorState extends State<AttendanceEditor> {
                                     IconButton(
                                       tooltip:
                                           'Correct attendance for ${student['display_name']}',
-                                      onPressed: () => correct(student),
+                                      onPressed: busy
+                                          ? null
+                                          : () => correct(student),
                                       icon: const Icon(
                                         Icons.edit_outlined,
                                         size: 18,

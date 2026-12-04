@@ -1,10 +1,11 @@
 # Known limitations and residual risks
 
-The project is a controlled academic prototype, not an authorized production attendance service. Verified results must be read with the actual environment/build/data scope in `../EVIDENCE_INDEX.md` and `../PROJECT_COMPLETION_REPORT.md`.
+The [submission evidence map](../submission/00-START-HERE/Evidence-Map.md) describes the verification environment and scope for this controlled academic prototype.
 
 | Limitation / risk | Current boundary and realistic next action |
 |---|---|
 | Attendance is a human assertion | No biometric/geolocation/physical-presence proof. Teachers decide explicit statuses and corrections; Pending is never inferred Absent. |
+| Intervention decisions | The configurable absence rule flags review. Authorized staff decide the follow-up, and the example settings need review before any school use. Keep follow-up notes minimal. The local database and backups require access protection. |
 | Single host and SQLite | One application host and one worker; writes can serialize. Evaluate PostgreSQL/managed queue and supervision before multi-host or heavier concurrent writes. |
 | Local notifications | Demonstrates persisted inbox delivery/retries/escalation, not real email/SMS. An external adapter needs transport timeout, provider idempotency, credentials and delivery evidence. |
 | Ambiguous provider timeout | Caller-side timeout does not cancel arbitrary underlying provider side effects. Supplied local inbox deduplicates event IDs; external transport needs its own safe policy. |

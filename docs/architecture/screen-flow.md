@@ -12,6 +12,13 @@ flowchart TD
   A --> V[Saved review]
   V --> F[Confirm finalization]
   F --> R[Reports]
+  F --> T{Absence threshold reached?}
+  T -->|Yes| I[Interventions]
+  D --> I
+  I --> K[Admin or Supervisor acknowledges]
+  K --> P[Record follow-up]
+  P --> H
+  T -->|Case remains unacknowledged| N
   D --> N[Alerts and recovery status]
   D --> H[Audit history]
   D --> M[Admin management\nusers / students / classes / assignments]
@@ -20,7 +27,7 @@ flowchart TD
   D -->|logout or expired session| L
 ```
 
-Admin sees management and authorized review. Teachers see assigned classes, relevant sessions, attendance, and their alerts. Supervisors see read-only summaries, reports, alerts, and permitted audit records. Missing navigation never substitutes for backend checks.
+Admin manages setup and interventions. Teachers enter attendance for their assigned classes and can review the corresponding interventions. Supervisors review reports and perform intervention actions. The API checks every operation against the actor and class.
 
 | State | Required user feedback | Recovery |
 |---|---|---|

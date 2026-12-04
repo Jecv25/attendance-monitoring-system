@@ -2,13 +2,13 @@
 
 Design baseline for the bounded student prototype. Runtime verification is recorded separately in the evidence index.
 
-The system lets an authorized teacher save and finalize a class session's attendance, lets supervisors review operational evidence, and alerts responsible staff when sessions remain unsubmitted. The human decision is whether each student was Present, Late, Absent, or Excused; automation never infers an absence from an unavailable or unopened interface.
+Teachers record and finalize class attendance. The worker sends reminders for overdue sessions, and finalized absences can open a separate review case when a student reaches the configured threshold. A supervisor acknowledges the case and records the follow-up. Only explicitly recorded Absent statuses count toward the rule.
 
 | Actor / component | Authority and ownership |
 |---|---|
 | Admin | Accounts, fictional student records, classes, assigned teachers, rosters, schedules; application administrator owns configuration and recovery |
 | Teacher | Attendance for assigned classes; explicit finalization and reasoned corrections |
-| Supervisor | Read-only operational review; receives escalation; owns follow-up decisions |
+| Supervisor | Reviews attendance and receives intervention notices. Acknowledges cases and records follow-ups. |
 | Flutter Web | Untrusted presentation client; validates for usability, never grants authority or holds backend secrets |
 | FastAPI | Trusted authorization, authoritative validation, transactions, safe responses, session checks |
 | Worker | One documented instance; due-session scan and durable notification processing without browser dependency |
@@ -57,9 +57,12 @@ sequenceDiagram
   API-->>UI: Confirm saved state and version
   Teacher->>UI: Review and finalize
   UI->>API: Explicit finalize request
-  API->>DB: Validate all marked; finalize + audit
+  API->>DB: Finalize after checking every status, then evaluate threshold
+  opt Absence threshold reached
+    API->>DB: Persist one active intervention, notice, and audit event
+  end
   Worker->>DB: Monitor due/unsubmitted sessions
-  Worker->>DB: Deduplicated reminders / escalation
+  Worker->>DB: Send due notices and escalate unacknowledged cases
   Note over UI,Worker: Notification failure cannot undo saved attendance
 ```
 

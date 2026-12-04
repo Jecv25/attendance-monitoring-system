@@ -69,6 +69,9 @@ class _EntityFormState extends State<EntityForm> {
     if (field.name == 'reason' && value.length < 8) {
       return 'Explain the correction in at least 8 characters';
     }
+    if (field.name == 'note' && value.length < 8) {
+      return 'Write at least 8 characters';
+    }
     if (field.name.endsWith('_at')) {
       if (DateTime.tryParse(value) == null ||
           !RegExp(r'(Z|[+-]\d\d:\d\d)$').hasMatch(value)) {

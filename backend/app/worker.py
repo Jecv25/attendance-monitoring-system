@@ -10,6 +10,7 @@ import time
 from .config import Settings
 from .database import Database
 from .domain import audit, enqueue, now
+from .interventions import escalate_open_cases, synchronize
 
 log = logging.getLogger('attendance.worker')
 
@@ -23,8 +24,8 @@ class LocalInboxAdapter:
 
     def deliver(self, db, event):
         with db.connect(write=True) as con:
-            con.execute('INSERT OR IGNORE INTO inbox VALUES (?,?,?,?)',
-                        (event['event_id'], event['recipient_id'], event['message'], now()))
+            con.execute('INSERT OR IGNORE INTO inbox SELECT event_id,recipient_id,message,? FROM notifications WHERE id=?',
+                        (now(), event['id']))
 
 
 class ControlledAdapter(LocalInboxAdapter):
@@ -61,10 +62,11 @@ def bounded_delivery(adapter, db, event, timeout):
 
 
 def escalate(con, event, timestamp):
-    if event['kind'] == 'escalation':
+    if event['kind'] in ('escalation', 'intervention_escalation'):
         return
-    for supervisor in con.execute("SELECT id FROM users WHERE role='supervisor' AND active=1").fetchall():
-        enqueue(con, f'escalation:{event["event_id"]}:{supervisor[0]}', event['session_id'], supervisor[0], 'escalation',
+    role = 'admin' if event['kind'] == 'intervention_notice' else 'supervisor'
+    for recipient in con.execute('SELECT id FROM users WHERE role=? AND active=1', (role,)).fetchall():
+        enqueue(con, f'escalation:{event["event_id"]}:{recipient[0]}', event['session_id'], recipient[0], 'escalation',
                 f'Human review required for notification #{event["id"]}', timestamp)
     con.execute('UPDATE notifications SET escalated_at=COALESCE(escalated_at,?) WHERE id=?', (timestamp, event['id']))
 
@@ -77,6 +79,8 @@ def run_once(db: Database, settings: Settings, adapter=None, timestamp=None):
         con.execute('DELETE FROM auth_sessions WHERE expires_at<?', (timestamp,))
         con.execute('DELETE FROM login_attempts WHERE reset_at<?', (timestamp,))
         con.execute('DELETE FROM idempotency WHERE created_at<?', (timestamp-settings.retention_days*86400,))
+        synchronize(con, settings, timestamp)
+        escalate_open_cases(con, settings, timestamp)
         rows = con.execute('SELECT s.*,c.teacher_id FROM sessions s JOIN classes c ON c.id=s.class_id WHERE s.finalized_at IS NULL').fetchall()
         for session in rows:
             sid = session['id']

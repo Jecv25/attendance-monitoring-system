@@ -25,6 +25,9 @@ class Settings:
     worker_stale_seconds: int = 45
     notification_timeout: float = 2.0
     retention_days: int = 90
+    absence_threshold: int = 3
+    intervention_window_days: int = 30
+    intervention_escalation_seconds: int = 86400
 
     @classmethod
     def from_env(cls):
@@ -36,9 +39,16 @@ class Settings:
             origins=tuple(x.strip() for x in os.getenv('ATTENDANCE_ORIGINS', ','.join(cls.origins)).split(',') if x.strip()),
             report_key=os.getenv('ATTENDANCE_REPORT_KEY', ''),
             key_version=os.getenv('ATTENDANCE_KEY_VERSION', 'v1'),
+            absence_threshold=int(os.getenv('ATTENDANCE_ABSENCE_THRESHOLD', str(cls.absence_threshold))),
+            intervention_window_days=int(os.getenv('ATTENDANCE_INTERVENTION_WINDOW_DAYS', str(cls.intervention_window_days))),
+            intervention_escalation_seconds=int(os.getenv('ATTENDANCE_INTERVENTION_ESCALATION_SECONDS', str(cls.intervention_escalation_seconds))),
         )
         if settings.environment != 'development' and not settings.secure_cookies:
             raise ValueError('HTTPS secure cookies are required outside development')
         if not settings.origins or '*' in settings.origins:
             raise ValueError('Explicit trusted origins are required')
+        if not 1 <= settings.absence_threshold <= 100 or not 1 <= settings.intervention_window_days <= 366:
+            raise ValueError('The intervention threshold must be 1–100 and the window 1–366 days')
+        if not 1 <= settings.intervention_escalation_seconds <= 2592000:
+            raise ValueError('The intervention escalation delay must be between one second and 30 days')
         return settings
